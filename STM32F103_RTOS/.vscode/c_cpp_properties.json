@@ -1,0 +1,42 @@
+{
+    "configurations": [
+        {
+            "name": "STM32F103",
+            "compilerPath": "arm-none-eabi-gcc",
+            "compilerArgs": [
+                "-mcpu=cortex-m3",
+                "-mthumb",
+                "-mfloat-abi=soft"
+            ],
+            "includePath": [
+                "${workspaceFolder}/STM32F103_RTOS/Src",
+                "${workspaceFolder}/STM32F103_RTOS/Inc",
+                "${workspaceFolder}/STM32F103_RTOS/BSP/Inc",
+                "${workspaceFolder}/STM32F103_RTOS/Drivers/CMSIS/CM3/DeviceSupport/ST/STM32F10x",
+                "${workspaceFolder}/STM32F103_RTOS/Drivers/CMSIS/Device/ST/STM32F1xx/Include",
+                "${workspaceFolder}/STM32F103_RTOS/Drivers/STM32F10x_StdPeriph_Driver/inc",
+                "${workspaceFolder}/STM32F103_RTOS/Drivers/CMSIS/Core/Include",
+                "${workspaceFolder}/STM32F103_RTOS/FreeRTOS/Source/include",
+                "${workspaceFolder}/STM32F103_RTOS/FreeRTOS/Source/portable/GCC/ARM_CM3",
+                "${workspaceFolder}/Src",
+                "${workspaceFolder}/Inc",
+                "${workspaceFolder}/BSP/Inc",
+                "${workspaceFolder}/Drivers/CMSIS/CM3/DeviceSupport/ST/STM32F10x",
+                "${workspaceFolder}/Drivers/CMSIS/Device/ST/STM32F1xx/Include",
+                "${workspaceFolder}/Drivers/STM32F10x_StdPeriph_Driver/inc",
+                "${workspaceFolder}/Drivers/CMSIS/Core/Include",
+                "${workspaceFolder}/FreeRTOS/Source/include",
+                "${workspaceFolder}/FreeRTOS/Source/portable/GCC/ARM_CM3"
+            ],
+            "defines": [
+                "STM32F103xB",
+                "STM32F10X_MD",
+                "USE_STDPERIPH_DRIVER"
+            ],
+            "cStandard": "c11",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "gcc-arm"
+        }
+    ],
+    "version": 4
+}

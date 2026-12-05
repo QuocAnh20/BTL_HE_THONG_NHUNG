@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STM32 OTA Gateway</title>
+<style>
+:root{
+  --bg:#eef6fc;--card:#ffffff;--card2:#f5faff;--line:#c6dff5;
+  --text:#0c253a;--dim:#4b6880;--pri:#0284c7;--pri-h:#0369a1;
+  --soft:#e0f2fe;--soft-b:#7dd3fc;--err:#dc2626;--err-s:#fee2e2;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--text);
+  font-size:13.5px;line-height:1.45;padding:14px;
+}
+.wrap{max-width:1040px;margin:0 auto}
+
+/* Header */
+header{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid var(--line);
+}
+h1{font-size:19px;font-weight:700;color:#0c4a6e;letter-spacing:-.2px}
+.sub{color:var(--dim);font-size:12.5px}
+.badge{
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;
+  font-size:12.5px;font-weight:600;background:var(--card);border:1px solid var(--line);color:var(--dim);
+}
+.dot{width:8px;height:8px;border-radius:50%;background:#94a3b8}
+.dot.on{background:#10b981}.dot.run{background:var(--pri);animation:pulse 1s infinite}.dot.bad{background:var(--err)}
+@keyframes pulse{50%{opacity:.3}}
+
+/* Grid & Panels */
+.grid{display:grid;grid-template-columns:340px 1fr;gap:12px;align-items:start}
+.col{display:grid;gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.panel{
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px;
+}
+.phd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ttl{font-size:13.5px;font-weight:700;color:#0c4a6e}
+
+/* Upload & Info */
+.fbox{
+  display:flex;gap:6px;align-items:center;background:var(--card2);
+  border:1px dashed #7cc0eb;border-radius:8px;padding:6px 8px;
+}
+.fbox input[type=file]{flex:1;min-width:0;font-size:12px;color:var(--dim)}
+.bar{height:5px;background:#dbeafe;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+#upmsg{font-size:12px;color:var(--dim);margin-top:5px;min-height:17px}
+
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.kv{background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+.kv small{display:block;font-size:10.5px;color:var(--dim)}
+.kv b{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.kv b.ok{color:#059669}.kv b.no{color:var(--err)}
+
+/* Buttons */
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button{
+  font:inherit;font-size:12.5px;font-weight:600;padding:8px 10px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--line);background:var(--card2);color:var(--text);transition:.15s;
+}
+button:hover:not(:disabled){background:var(--soft);border-color:#7cc0eb}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{grid-column:span 2;padding:10px;font-size:13.5px;background:var(--pri);border-color:var(--pri);color:#fff}
+button.pri:hover:not(:disabled){background:var(--pri-h)}
+button.dng{color:var(--err);border-color:#fecaca;background:#fef2f2}
+button.dng:hover:not(:disabled){background:var(--err-s)}
+button.sm{padding:4px 9px;font-size:12px}
+
+/* Progress & Steps */
+.phead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.pstg{font-size:12.5px;color:var(--dim)}
+.ppct{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--pri)}
+.ppct.ok{color:#059669}.ppct.bad{color:var(--err)}
+.pbar{height:8px;background:#dbeafe;border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+.pbar i.ok{background:#10b981}.pbar i.bad{background:var(--err)}
+
+.steps{list-style:none;padding:0;margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media(max-width:520px){.steps{grid-template-columns:repeat(2,1fr)}}
+.steps li{
+  display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;
+  font-size:12px;font-weight:500;background:var(--card2);border:1px solid var(--line);color:var(--dim);
+}
+.steps li span{
+  display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;
+  border-radius:50%;font-size:10.5px;font-weight:700;background:#dbeafe;color:var(--dim);flex-shrink:0;
+}
+.steps li.act{background:var(--soft);border-color:var(--pri);color:#0c4a6e;font-weight:600}
+.steps li.act span{background:var(--pri);color:#fff;animation:pulse 1s infinite}
+.steps li.ok{background:#f0f9ff;border-color:var(--soft-b);color:var(--pri-h)}
+.steps li.ok span{background:var(--pri);color:#fff}
+.steps li.bad{background:var(--err-s);border-color:#fca5a5;color:#991b1b;font-weight:600}
+.steps li.bad span{background:var(--err);color:#fff}
+
+/* Log Terminal */
+#term{
+  height:265px;overflow:auto;padding:8px 10px;background:var(--card2);
+  border:1px solid var(--line);border-radius:7px;font-family:var(--mono);font-size:12px;line-height:1.55;
+}
+#term div{white-space:pre-wrap;word-break:break-word}
+.l-ok{color:#059669;font-weight:700}.l-err{color:#dc2626;font-weight:600}
+.l-cmd{color:#0369a1;font-weight:600}.l-inf{color:#d97706;font-weight:600}
+
+/* Footer */
+.foot{
+  margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--card);
+  border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--dim);
+}
+.foot b{color:var(--text);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>STM32 OTA Gateway</h1>
+    </div>
+    <div class="badge"><span class="dot" id="conn"></span><span id="connTxt">Đang kết nối...</span></div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel">
+        <div class="phd"><span class="ttl">1. Firmware (.bin)</span></div>
+        <div class="fbox">
+          <input type="file" id="file" accept=".bin">
+          <button id="bUp" class="sm">Tải lên</button>
+        </div>
+        <div class="bar"><i id="upbar"></i></div>
+        <div id="upmsg">Chọn file .bin để tải lên ESP32.</div>
+        <div class="meta">
+          <div class="kv"><small>Kích thước</small><b id="fSize">Chưa có</b></div>
+          <div class="kv"><small>Mã CRC32</small><b id="fCrc">–</b></div>
+          <div class="kv"><small>Bảng vector</small><b id="fVec">–</b></div>
+          <div class="kv"><small>Địa chỉ nạp</small><b id="fAddr">0x08000000</b></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="phd"><span class="ttl">2. Điều khiển OTA</span></div>
+        <div class="btns">
+          <button class="pri" id="bFlash">Nạp & Chạy chương trình</button>
+          <button id="bTest">Chỉ nạp (Kiểm tra)</button>
+          <button id="bRun">Chạy chương trình</button>
+          <button id="bReset">Reset STM32</button>
+          <button id="bDel" class="dng">Xóa firmware</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel">
+        <div class="phead">
+          <div>
+            <div class="ttl">3. Tiến trình nạp</div>
+            <div class="pstg" id="stg">Sẵn sàng</div>
+          </div>
+          <div class="ppct" id="pct">0%</div>
+        </div>
+        <div class="pbar"><i id="pfill"></i></div>
+        <ul class="steps" id="steps">
+          <li><span>1</span>Kiểm tra</li>
+          <li><span>2</span>Bootloader</li>
+          <li><span>3</span>Xóa bộ nhớ</li>
+          <li><span>4</span>Nạp dữ liệu</li>
+          <li><span>5</span>Kiểm tra CRC</li>
+          <li><span>6</span>Hoàn tất</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="phd">
+          <span class="ttl">Nhật ký hoạt động</span>
+          <button class="sm" id="bClr">Xóa nhật ký</button>
+        </div>
+        <div id="term" role="log" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>Bộ nhớ FS: <b id="fs">–</b></span>
+    <span>RAM còn trống: <b id="heap">–</b></span>
+    <span>Thiết bị đang kết nối: <b id="cli">–</b></span>
+    <span>Thời gian hoạt động: <b id="up">–</b></span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let logPos=0,state=0,timer=null,fwOk=false,maxStep=-1;
+const STEPS=$("steps").children,BTNS=["bFlash","bTest","bRun","bReset","bDel","bUp"];
+
+const classify=l=>/\[ERROR\]|FAILED|MISMATCH|NACK|TIMEOUT/.test(l)?"l-err":/\[PASS\]|OK\b|Completed/.test(l)?"l-ok":/^\[(BOOT|RUN|SYNC|GET ID|ERASE)\]/.test(l)?"l-cmd":/^===/.test(l)?"l-inf":"";
+const fmtB=n=>n>=1024?(n/1024).toFixed(1)+" KB":n+" B";
+const stepOf=(s,p)=>/Failed|Completed/.test(s)?maxStep:p>=96?5:p>=70?4:p>=25?3:p>=12?2:p>=5?1:0;
+
+function addLines(txt){
+  const t=$("term"),atBot=t.scrollTop+t.clientHeight>=t.scrollHeight-24;
+  txt.split("\n").forEach(l=>{
+    if(!l.trim())return;
+    const d=document.createElement("div"),c=classify(l);
+    if(c)d.className=c;
+    d.textContent=l;t.appendChild(d);
+  });
+  if(atBot)t.scrollTop=t.scrollHeight;
+}
+
+function updateJob(st,prog,stage){
+  state=st;
+  const pct=$("pct"),fill=$("pfill");
+  pct.textContent=prog+"%";fill.style.width=prog+"%";
+  $("stg").textContent=stage||"Sẵn sàng";
+  pct.className="ppct"+(st===2?" ok":st===3?" bad":"");
+  fill.className=st===2?"ok":st===3?"bad":"";
+
+  if(st===1)maxStep=stepOf(stage,prog);
+  if(st===0)maxStep=-1;
+  for(let i=0;i<STEPS.length;i++)
+    STEPS[i].className=st===2?"ok":i<maxStep?"ok":i===maxStep?(st===3?"bad":st===1?"act":""):"";
+
+  const busy=st===1;
+  BTNS.forEach(id=>$(id).disabled=busy);
+  $("bFlash").disabled=busy||!fwOk;$("bTest").disabled=busy||!fwOk;
+}
+
+function setOnline(ok){
+  $("conn").className="dot "+(ok?(state===1?"run":"on"):"bad");
+  $("connTxt").textContent=ok?(state===1?"Đang nạp OTA...":"Sẵn sàng"):"Mất kết nối";
+}
+
+async function pollLog(){
+  let next=1500;
+  try{
+    const r=await fetch("/api/log?from="+logPos,{cache:"no-store"}),t=await r.text();
+    const tot=+r.headers.get("X-Total")||0,st=+r.headers.get("X-State")||0,pr=+r.headers.get("X-Progress")||0;
+    logPos=(tot<logPos&&!t)?0:tot;
+    if(t)addLines(t);
+    const prev=state;
+    updateJob(st,pr,r.headers.get("X-Stage")||"");
+    if(prev===1&&st!==1)loadStatus();
+    setOnline(true);next=st===1?300:1500;
+  }catch{setOnline(false);}
+  timer=setTimeout(pollLog,next);
+}
+
+async function loadStatus(){
+  try{
+    const j=await(await fetch("/api/status",{cache:"no-store"})).json(),f=j.firmware;
+    fwOk=f.present;
+    $("tDev").textContent=j.target.device;$("fAddr").textContent=j.target.address;
+    $("fSize").textContent=f.present?fmtB(f.size)+" / "+fmtB(j.target.maxSize):"Chưa có";
+    $("fCrc").textContent=f.present?f.crc:"–";
+    const v=$("fVec");
+    v.textContent=f.present?(f.vectorOk?"Hợp lệ":"Vector không hợp lệ"):"–";
+    v.className=f.present?(f.vectorOk?"ok":"no"):"";
+    $("fs").textContent=j.fsReady?fmtB(j.fsUsed)+" / "+fmtB(j.fsTotal):"Lỗi";
+    $("heap").textContent=fmtB(j.heap);$("cli").textContent=j.clients;
+    const s=j.uptime;$("up").textContent=Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m "+(s%60)+"s";
+    updateJob(j.job.state,j.job.progress,j.job.stage);setOnline(true);
+  }catch{setOnline(false);}
+}
+
+async function startJob(path,lbl){
+  try{
+    const r=await fetch(path,{method:"POST"}),j=await r.json().catch(()=>({}));
+    if(r.status===202||j.ok){
+      logPos=0;$("term").textContent="";maxStep=-1;
+      updateJob(1,0,"Đang khởi tạo...");clearTimeout(timer);pollLog();
+    }else addLines(`[ERROR] ${lbl}: ${j.error||"Không thực hiện được"}\n`);
+  }catch{addLines("[ERROR] Mất kết nối ESP32\n");}
+}
+
+$("bFlash").onclick=()=>startJob("/api/flash-run","Nạp & chạy");
+$("bTest").onclick=()=>startJob("/api/test","Chỉ nạp");
+$("bRun").onclick=()=>startJob("/api/run","Chạy chương trình");
+$("bClr").onclick=()=>{$("term").textContent="";};
+$("bReset").onclick=async()=>{
+  try{
+    const r=await fetch("/api/reset",{method:"POST"});
+    addLines(r.ok?"[RUN] Đã gửi lệnh Reset STM32\n":"[ERROR] ESP32 đang bận\n");
+  }catch{}
+};
+$("bDel").onclick=async()=>{
+  if(!confirm("Xóa firmware hiện có trên ESP32?"))return;
+  await fetch("/api/delete-firmware",{method:"POST"});
+  $("upmsg").textContent="Đã xóa firmware.";$("upmsg").style.color="";loadStatus();
+};
+$("bUp").onclick=()=>{
+  const f=$("file").files[0],m=$("upmsg");
+  if(!f){m.textContent="Chưa chọn file .bin.";m.style.color="#d97706";return;}
+  const fd=new FormData();fd.append("firmware",f,f.name);
+  const x=new XMLHttpRequest();x.open("POST","/api/upload");
+  x.upload.onprogress=e=>{if(e.lengthComputable)$("upbar").style.width=(e.loaded/e.total*100)+"%";};
+  x.onload=()=>{
+    let j={};try{j=JSON.parse(x.responseText);}catch{}
+    m.textContent=j.ok?`Tải lên hoàn tất (${fmtB(j.size)} • CRC: ${j.crc})`:`Lỗi: ${j.error||x.status}`;
+    m.style.color=j.ok?"#059669":"var(--err)";loadStatus();
+  };
+  x.onerror=()=>{m.textContent="Lỗi kết nối khi tải lên.";m.style.color="var(--err)";};
+  $("upbar").style.width="0";m.style.color="";m.textContent="Đang tải lên...";x.send(fd);
+};
+
+loadStatus();pollLog();setInterval(loadStatus,4000);
+</script>
+</body>
+</html>
